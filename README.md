@@ -46,6 +46,16 @@ To create a production build locally, run `npm run build`.
 - Category pie chart and report bar chart
 - Transaction search and delete
 
-## Important
+## Cloud sync setup (Supabase)
 
-This is a frontend starter. Data is stored in the browser on the current device only. It does not yet provide shared family accounts, secure login, cloud sync, or a production database.
+1. Create a free project at https://supabase.com.
+2. Open **SQL Editor**, paste `supabase/schema.sql`, and run it.
+3. (Optional, for quick testing) **Authentication → Providers → Email**: turn off "Confirm email".
+4. Copy **Project URL** and **anon public key** from **Project Settings → API**.
+5. Locally: copy `.env.example` to `.env` and fill in both values, then `npm install && npm run dev`.
+6. For GitHub Pages: repo **Settings → Secrets and variables → Actions**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+7. **Authentication → URL Configuration**: set Site URL to https://mrrammadhav.github.io/familyfin/
+
+The first person creates the family and shares the invite code (Family tab). Everyone else signs up and joins with it. Access is enforced by Postgres row-level security. The anon key is meant to be public.
+
+Note: old LocalStorage data is not migrated.
