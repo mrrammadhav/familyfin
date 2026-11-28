@@ -1,0 +1,134 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  LayoutDashboard, ReceiptText, Wallet, Users, ChartNoAxesCombined, Settings,
+  Bell, Plus, ShoppingBasket, Zap, Car, Home, Utensils, X, Menu, Search,
+  ArrowUpRight, ArrowDownRight, CalendarDays, PiggyBank, Trash2
+} from 'lucide-react';
+import {
+  ResponsiveContainer, PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid
+} from 'recharts';
+
+const initialTransactions = [
+  { id: 1, title: 'Groceries', category: 'Food', amount: 1500, member: 'Mother', date: today(), type: 'expense', method: 'UPI' },
+  { id: 2, title: 'Electricity bill', category: 'Bills', amount: 1200, member: 'Father', date: today(), type: 'expense', method: 'UPI' },
+  { id: 3, title: 'Monthly salary', category: 'Salary', amount: 35000, member: 'Father', date: today(), type: 'income', method: 'Bank' },
+  { id: 4, title: 'Petrol', category: 'Transport', amount: 900, member: 'Father', date: today(), type: 'expense', method: 'Card' },
+  { id: 5, title: 'Vegetables', category: 'Food', amount: 650, member: 'Mother', date: today(), type: 'expense', method: 'Cash' },
+];
+function today() { return new Date().toISOString().slice(0, 10); }
+const money = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+const nav = [
+  ['Dashboard', LayoutDashboard], ['Expenses', ReceiptText], ['Budget', Wallet],
+  ['Family', Users], ['Reports', ChartNoAxesCombined]
+];
+const categoryIcons = { Food: ShoppingBasket, Bills: Zap, Transport: Car, Housing: Home, Dining: Utensils, Other: ReceiptText };
+
+export default function App() {
+  const [transactions, setTransactions] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('familyfin-transactions')) || initialTransactions; }
+    catch { return initialTransactions; }
+  });
+  const [active, setActive] = useState('Dashboard');
+  const [showForm, setShowForm] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [search, setSearch] = useState('');
+  const [budget, setBudget] = useState(40000);
+
+  useEffect(() => localStorage.setItem('familyfin-transactions', JSON.stringify(transactions)), [transactions]);
+
+  const income = transactions.filter(t => t.type === 'income').reduce((s,t) => s+t.amount, 0);
+  const expenses = transactions.filter(t => t.type === 'expense').reduce((s,t) => s+t.amount, 0);
+  const balance = income - expenses;
+  const filtered = transactions.filter(t => (t.title + t.category + t.member).toLowerCase().includes(search.toLowerCase()));
+  const addTransaction = data => {
+    setTransactions(prev => [{ ...data, id: Date.now() }, ...prev]);
+    setShowForm(false);
+  };
+  const removeTransaction = id => setTransactions(prev => prev.filter(t => t.id !== id));
+
+  return <div className="app-shell">
+    <aside className={`sidebar ${mobileMenu ? 'open' : ''}`}>
+      <div className="brand"><div className="brand-icon"><Wallet size={22}/></div><div><b>FamilyFin</b><small>Family finances, together</small></div><button className="icon-btn close-menu" onClick={() => setMobileMenu(false)}><X/></button></div>
+      <div className="nav-label">WORKSPACE</div>
+      <nav>{nav.map(([name, Icon]) => <button key={name} className={`nav-link ${active===name?'selected':''}`} onClick={() => {setActive(name);setMobileMenu(false);}}><Icon size={19}/><span>{name}</span></button>)}</nav>
+      <div className="sidebar-bottom"><div className="family-mini"><div className="avatar-stack"><span>F</span><span>M</span><span>Y</span></div><div><b>My Family</b><small>3 members</small></div></div><button className="nav-link"><Settings size={18}/>Settings</button></div>
+    </aside>
+    {mobileMenu && <div className="scrim" onClick={() => setMobileMenu(false)} />}
+    <main className="main-area">
+      <header className="topbar">
+        <button className="icon-btn mobile-menu-btn" onClick={() => setMobileMenu(true)}><Menu/></button>
+        <div><div className="eyebrow">FAMILY WORKSPACE</div><h1>{active}</h1></div>
+        <div className="top-actions"><span className="date-chip"><CalendarDays size={15}/>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span><button className="icon-btn notification"><Bell size={19}/><i/></button><div className="profile"><span className="profile-avatar">RM</span><div><b>Family Admin</b><small>Administrator</small></div></div></div>
+      </header>
+      {active === 'Dashboard' && <Dashboard income={income} expenses={expenses} balance={balance} budget={budget} transactions={transactions} onAdd={() => setShowForm(true)} onNavigate={setActive} />}
+      {active === 'Expenses' && <Expenses transactions={filtered} search={search} setSearch={setSearch} onAdd={() => setShowForm(true)} onDelete={removeTransaction}/>}
+      {active === 'Budget' && <Budget expenses={expenses} budget={budget} setBudget={setBudget}/>}
+      {active === 'Family' && <Family transactions={transactions}/>}
+      {active === 'Reports' && <Reports transactions={transactions}/>}
+    </main>
+    <nav className="bottom-nav">{nav.map(([name,Icon]) => <button key={name} className={active===name?'active':''} onClick={()=>setActive(name)}><Icon size={19}/><span>{name}</span></button>)}</nav>
+    {showForm && <TransactionModal onClose={() => setShowForm(false)} onSave={addTransaction}/>}
+  </div>;
+}
+
+function Dashboard({income,expenses,balance,budget,transactions,onAdd,onNavigate}) {
+  const spendPct = budget ? Math.min(100, expenses/budget*100) : 0;
+  const categories = useMemo(() => {
+    const sums = {};
+    transactions.filter(t=>t.type==='expense').forEach(t=>sums[t.category]=(sums[t.category]||0)+t.amount);
+    return Object.entries(sums).map(([name,value])=>({name,value}));
+  },[transactions]);
+  const colors = ['#159a83','#f0ad4e','#6d82d9','#df7b72','#9b79c8'];
+  return <div className="content">
+    <div className="welcome-row"><div><h2>Good morning, Family! <span>☀️</span></h2><p>Here’s what’s happening with your money.</p></div><button className="primary-btn" onClick={onAdd}><Plus size={18}/> Add transaction</button></div>
+    <section className="summary-grid">
+      <SummaryCard label="Total family balance" amount={money(balance)} note="Income minus expenses" icon={Wallet} tone="navy"/>
+      <SummaryCard label="Monthly income" amount={money(income)} note="Money received" icon={ArrowDownRight} tone="green"/>
+      <SummaryCard label="Monthly expenses" amount={money(expenses)} note="Money spent" icon={ArrowUpRight} tone="orange"/>
+    </section>
+    <section className="dashboard-grid">
+      <div className="panel budget-panel">
+        <div className="panel-heading"><div><h3>Monthly budget</h3><p>Keep your family spending on track</p></div><button className="text-btn" onClick={()=>onNavigate('Budget')}>Manage budget</button></div>
+        <div className="budget-numbers"><div><strong>{money(expenses)}</strong><small>Spent so far</small></div><div className="right"><strong>{money(budget)}</strong><small>Monthly limit</small></div></div>
+        <div className="progress-track"><div style={{width:`${spendPct}%`}}/></div>
+        <div className="progress-foot"><span>{Math.round(spendPct)}% of budget used</span><span>{money(Math.max(0,budget-expenses))} remaining</span></div>
+        {spendPct>=80 && <div className="budget-alert">You have used more than 80% of your monthly budget.</div>}
+      </div>
+      <div className="panel chart-panel">
+        <div className="panel-heading"><div><h3>Spending by category</h3><p>Where your money goes</p></div></div>
+        {categories.length ? <div className="pie-wrap"><ResponsiveContainer width="55%" height={175}><PieChart><Pie data={categories} dataKey="value" nameKey="name" innerRadius={48} outerRadius={72} paddingAngle={3}>{categories.map((c,i)=><Cell key={c.name} fill={colors[i%colors.length]}/>)}</Pie><Tooltip formatter={v=>money(v)}/></PieChart></ResponsiveContainer><div className="legend">{categories.slice(0,5).map((c,i)=><div key={c.name}><i style={{background:colors[i%colors.length]}}/><span>{c.name}</span><b>{money(c.value)}</b></div>)}</div></div> : <p className="empty">Add expenses to see your category breakdown.</p>}
+      </div>
+    </section>
+    <section className="panel transactions-panel">
+      <div className="panel-heading"><div><h3>Recent transactions</h3><p>Your family's latest activity</p></div><button className="text-btn" onClick={()=>onNavigate('Expenses')}>View all</button></div>
+      <TransactionRows transactions={transactions.slice(0,5)}/>
+    </section>
+  </div>;
+}
+function SummaryCard({label,amount,note,icon:Icon,tone}) {
+  return <div className="summary-card"><div className="summary-top"><span>{label}</span><div className={`summary-icon ${tone}`}><Icon size={19}/></div></div><strong>{amount}</strong><small>{note}</small></div>;
+}
+function TransactionRows({transactions,onDelete}) {
+  if(!transactions.length) return <div className="empty">No transactions yet. Add your first transaction.</div>;
+  return <div className="transaction-list">{transactions.map(t=>{const Icon=categoryIcons[t.category]||ReceiptText;return <div className="transaction-row" key={t.id}><div className="transaction-icon"><Icon size={18}/></div><div className="transaction-info"><b>{t.title}</b><small>{t.category} · {t.member} · {t.date}</small></div><strong className={t.type==='income'?'positive':''}>{t.type==='income'?'+':'−'}{money(t.amount)}</strong>{onDelete&&<button className="delete-btn" title="Delete transaction" onClick={()=>onDelete(t.id)}><Trash2 size={16}/></button>}</div>})}</div>;
+}
+function Expenses({transactions,search,setSearch,onAdd,onDelete}) {
+  return <div className="content"><div className="page-intro"><div><h2>All transactions</h2><p>Keep track of every rupee your family earns and spends.</p></div><button className="primary-btn" onClick={onAdd}><Plus size={18}/> Add transaction</button></div><div className="panel"><div className="search-box"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search transactions, categories or members..."/></div><TransactionRows transactions={transactions} onDelete={onDelete}/></div></div>;
+}
+function Budget({expenses,budget,setBudget}) {
+  return <div className="content"><div className="page-intro"><div><h2>Monthly budget</h2><p>Set a spending limit and monitor your progress.</p></div></div><div className="panel budget-editor"><div className="budget-big"><span>Current spending</span><strong>{money(expenses)}</strong></div><label htmlFor="budget">Monthly family budget (₹)</label><input id="budget" type="number" min="0" value={budget} onChange={e=>setBudget(Math.max(0,Number(e.target.value)))}/><div className="progress-track"><div style={{width:`${budget?Math.min(100,expenses/budget*100):0}%`}}/></div><p>{money(Math.max(0,budget-expenses))} remaining out of {money(budget)}</p></div></div>;
+}
+function Family({transactions}) {
+  const members = ['Father','Mother','You'];
+  return <div className="content"><div className="page-intro"><div><h2>Family members</h2><p>See how expenses are shared across your household.</p></div></div><div className="member-grid">{members.map((m,i)=>{const total=transactions.filter(t=>t.member===m&&t.type==='expense').reduce((s,t)=>s+t.amount,0);return <div className="panel member-card" key={m}><div className={`member-avatar avatar-${i}`}>{m[0]}</div><h3>{m}</h3><p>Family member</p><strong>{money(total)}</strong><small>Expenses recorded</small></div>})}</div><div className="notice"><Users size={18}/> Multi-user invitations and individual logins will be added when we connect the backend.</div></div>;
+}
+function Reports({transactions}) {
+  const data = ['Food','Bills','Transport','Housing','Dining','Other'].map(name=>({name,amount:transactions.filter(t=>t.type==='expense'&&t.category===name).reduce((s,t)=>s+t.amount,0)}));
+  return <div className="content"><div className="page-intro"><div><h2>Expense reports</h2><p>A simple overview of your family's spending.</p></div></div><div className="panel report-panel"><h3>Expenses by category</h3><div className="bar-chart"><ResponsiveContainer width="100%" height={280}><BarChart data={data} margin={{top:15,right:12,left:5,bottom:5}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tickLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip formatter={v=>money(v)}/><Bar dataKey="amount" fill="#159a83" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></div></div>;
+}
+function TransactionModal({onClose,onSave}) {
+  const [form,setForm]=useState({title:'',amount:'',category:'Food',member:'You',date:today(),type:'expense',method:'UPI'});
+  const update=(key,value)=>setForm(p=>({...p,[key]:value}));
+  const submit=e=>{e.preventDefault();if(!form.title.trim()||Number(form.amount)<=0)return;onSave({...form,amount:Number(form.amount)});};
+  return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><form className="modal" onSubmit={submit}><div className="modal-head"><div><h2>Add transaction</h2><p>Record income or an expense</p></div><button type="button" className="icon-btn" onClick={onClose}><X/></button></div><div className="type-switch"><button type="button" className={form.type==='expense'?'chosen':''} onClick={()=>update('type','expense')}>Expense</button><button type="button" className={form.type==='income'?'chosen':''} onClick={()=>update('type','income')}>Income</button></div><label>Transaction name<input required autoFocus value={form.title} onChange={e=>update('title',e.target.value)} placeholder="e.g. Grocery shopping"/></label><label>Amount (₹)<input required type="number" min="1" value={form.amount} onChange={e=>update('amount',e.target.value)} placeholder="Enter amount"/></label><div className="form-row"><label>Category<select value={form.category} onChange={e=>update('category',e.target.value)}>{(form.type==='income'?['Salary','Business','Other']:['Food','Bills','Transport','Housing','Dining','Other']).map(x=><option key={x}>{x}</option>)}</select></label><label>Paid by<select value={form.member} onChange={e=>update('member',e.target.value)}>{['You','Father','Mother'].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-row"><label>Date<input type="date" value={form.date} onChange={e=>update('date',e.target.value)}/></label><label>Payment method<select value={form.method} onChange={e=>update('method',e.target.value)}>{['UPI','Cash','Card','Bank'].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="modal-actions"><button type="button" className="secondary-btn" onClick={onClose}>Cancel</button><button className="primary-btn" type="submit">Save transaction</button></div></form></div>;
+}
