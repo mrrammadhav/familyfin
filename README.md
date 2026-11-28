@@ -5,10 +5,10 @@
 **Tech:** React, Vite, JavaScript, CSS, Supabase (PostgreSQL), Recharts  
 **Tools:** GitHub, GitHub Actions, GitHub Pages, Supabase  
 **AI Tools:** Claude
+**Live site:** https://mrrammadhav.github.io/familyfin/
+**Repository:** https://github.com/mrrammadhav/familyfin
 
 
-- **Live site:** https://mrrammadhav.github.io/familyfin/
-- **Repository:** https://github.com/mrrammadhav/familyfin
 - **Status:** deployed to GitHub Pages and connected to Supabase. It has **not been run locally or formally tested**, so use the [first-run checklist](#6-first-run-checklist) to verify everything.
 
 ---
