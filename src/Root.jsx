@@ -3,6 +3,8 @@ import { Wallet } from 'lucide-react';
 import { supabase, configured } from './supabaseClient';
 import App from './App';
 
+const LEGACY = { Food: 'Grocery', Housing: 'Other' };
+
 export default function Root() {
   const [session, setSession] = useState(undefined);
   useEffect(() => {
@@ -124,7 +126,7 @@ function FamilyGate({ session }) {
   if (!family) return <Shell title="Loading your family…" />;
 
   const names = Object.fromEntries(members.map(m => [m.id, m.full_name || 'Member']));
-  const transactions = rows.map(r => ({ ...r, amount: Number(r.amount), member: names[r.user_id] || 'Member' }));
+  const transactions = rows.map(r => ({ ...r, category: LEGACY[r.category] || r.category, amount: Number(r.amount), member: names[r.user_id] || 'Member' }));
 
   const addTransaction = async d => {
     await supabase.from('transactions').insert({

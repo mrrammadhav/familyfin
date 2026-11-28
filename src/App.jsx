@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, ReceiptText, Wallet, Users, ChartNoAxesCombined, Settings,
   Bell, Plus, ShoppingBasket, Zap, Car, Home, Utensils, X, Menu, Search,
-  ArrowUpRight, ArrowDownRight, CalendarDays, PiggyBank, Trash2, LogOut
+  ArrowUpRight, ArrowDownRight, CalendarDays, PiggyBank, Trash2, LogOut, Pill, GraduationCap, ShoppingBag, Sparkles
 } from 'lucide-react';
 import {
   ResponsiveContainer, PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid
@@ -14,7 +14,8 @@ const nav = [
   ['Dashboard', LayoutDashboard], ['Expenses', ReceiptText], ['Budget', Wallet],
   ['Family', Users], ['Reports', ChartNoAxesCombined]
 ];
-const categoryIcons = { Food: ShoppingBasket, Bills: Zap, Transport: Car, Housing: Home, Dining: Utensils, Other: ReceiptText };
+const EXPENSE_CATEGORIES = ['Grocery','Medicine','Transport','Dining','Bills','Education','Shopping','Personal Care','Other'];
+const categoryIcons = { Grocery: ShoppingBasket, Medicine: Pill, Transport: Car, Dining: Utensils, Bills: Zap, Education: GraduationCap, Shopping: ShoppingBag, 'Personal Care': Sparkles, Other: ReceiptText };
 
 export default function App({ session, family, members, transactions, addTransaction: saveTransaction, removeTransaction, budget, setBudget, onSignOut }) {
   const [active, setActive] = useState('Dashboard');
@@ -43,7 +44,7 @@ export default function App({ session, family, members, transactions, addTransac
       <header className="topbar">
         <button className="icon-btn mobile-menu-btn" onClick={() => setMobileMenu(true)}><Menu/></button>
         <div><div className="eyebrow">FAMILY WORKSPACE</div><h1>{active}</h1></div>
-        <div className="top-actions"><span className="date-chip"><CalendarDays size={15}/>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span><button className="icon-btn notification"><Bell size={19}/><i/></button><div className="profile"><span className="profile-avatar">{initials}</span><div><b>{me.full_name||'Me'}</b><small>{family.name}</small></div></div></div>
+        <div className="top-actions"><span className="date-chip"><CalendarDays size={15}/>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span><Notifications transactions={transactions} expenses={expenses} budget={budget} meId={session.user.id}/><div className="profile"><span className="profile-avatar">{initials}</span><div><b>{me.full_name||'Me'}</b><small>{family.name}</small></div></div></div>
       </header>
       {active === 'Dashboard' && <Dashboard income={income} expenses={expenses} balance={balance} budget={budget} transactions={transactions} onAdd={() => setShowForm(true)} onNavigate={setActive} />}
       {active === 'Expenses' && <Expenses transactions={filtered} search={search} setSearch={setSearch} onAdd={() => setShowForm(true)} onDelete={removeTransaction}/>}
@@ -56,6 +57,33 @@ export default function App({ session, family, members, transactions, addTransac
   </div>;
 }
 
+function Notifications({ transactions, expenses, budget, meId }) {
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(() => { try { return localStorage.getItem('familyfin-seen') || ''; } catch { return ''; } });
+  const items = useMemo(() => {
+    const list = [];
+    const pct = budget ? expenses / budget * 100 : 0;
+    const day = new Date().toISOString().slice(0, 10);
+    if (pct >= 100) list.push({ id: 'budget', alert: true, at: day, text: `Monthly budget exceeded: ${money(expenses)} spent of ${money(budget)}.` });
+    else if (pct >= 80) list.push({ id: 'budget', alert: true, at: day, text: `${Math.round(pct)}% of the monthly budget is used (${money(expenses)} of ${money(budget)}).` });
+    [...transactions].filter(t => t.user_id !== meId).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 6)
+      .forEach(t => list.push({ id: t.id, at: t.created_at || '', text: `${t.member} added ${t.type === 'income' ? 'income' : 'an expense'}: ${t.title} (${money(t.amount)}).` }));
+    return list;
+  }, [transactions, expenses, budget, meId]);
+  const unread = items.some(i => i.at > seen);
+  const toggle = () => {
+    if (!open) { const now = new Date().toISOString(); setSeen(now); try { localStorage.setItem('familyfin-seen', now); } catch {} }
+    setOpen(!open);
+  };
+  return <div className="notif-wrap">
+    <button className="icon-btn notification" onClick={toggle} aria-label="Notifications"><Bell size={19}/>{unread && !open && <i/>}</button>
+    {open && <><div className="notif-scrim" onClick={() => setOpen(false)}/><div className="notif-panel">
+      <div className="notif-title">Notifications</div>
+      {items.length ? items.map(i => <div key={i.id} className={`notif-item${i.alert ? ' alert' : ''}`}>{i.text}</div>) : <div className="notif-empty">You're all caught up.</div>}
+    </div></>}
+  </div>;
+}
+
 function Dashboard({income,expenses,balance,budget,transactions,onAdd,onNavigate}) {
   const spendPct = budget ? Math.min(100, expenses/budget*100) : 0;
   const categories = useMemo(() => {
@@ -63,7 +91,7 @@ function Dashboard({income,expenses,balance,budget,transactions,onAdd,onNavigate
     transactions.filter(t=>t.type==='expense').forEach(t=>sums[t.category]=(sums[t.category]||0)+t.amount);
     return Object.entries(sums).map(([name,value])=>({name,value}));
   },[transactions]);
-  const colors = ['#159a83','#f0ad4e','#6d82d9','#df7b72','#9b79c8'];
+  const colors = ['#159a83','#f0ad4e','#6d82d9','#df7b72','#9b79c8','#4fb3d9','#d98bb5','#8bb85a','#9aa5ab'];
   return <div className="content">
     <div className="welcome-row"><div><h2>Good morning, Family! <span>☀️</span></h2><p>Here’s what’s happening with your money.</p></div><button className="primary-btn" onClick={onAdd}><Plus size={18}/> Add transaction</button></div>
     <section className="summary-grid">
@@ -109,12 +137,12 @@ function Family({transactions,members,family}) {
   return <div className="content"><div className="page-intro"><div><h2>Family members</h2><p>See how expenses are shared across your household.</p></div></div><div className="member-grid">{members.map((m,i)=>{const total=transactions.filter(t=>t.user_id===m.id&&t.type==='expense').reduce((s,t)=>s+t.amount,0);return <div className="panel member-card" key={m.id}><div className={`member-avatar avatar-${i%3}`}>{(m.full_name||'?')[0].toUpperCase()}</div><h3>{m.full_name||'Member'}</h3><p>Family member</p><strong>{money(total)}</strong><small>Expenses recorded</small></div>})}</div><div className="notice"><Users size={18}/> Invite code: <b>{family.invite_code}</b> <button className="text-btn" onClick={copy}>{copied?'Copied':'Copy'}</button> Relatives sign up, then enter this code to join.</div></div>;
 }
 function Reports({transactions}) {
-  const data = ['Food','Bills','Transport','Housing','Dining','Other'].map(name=>({name,amount:transactions.filter(t=>t.type==='expense'&&t.category===name).reduce((s,t)=>s+t.amount,0)}));
-  return <div className="content"><div className="page-intro"><div><h2>Expense reports</h2><p>A simple overview of your family's spending.</p></div></div><div className="panel report-panel"><h3>Expenses by category</h3><div className="bar-chart"><ResponsiveContainer width="100%" height={280}><BarChart data={data} margin={{top:15,right:12,left:5,bottom:5}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tickLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip formatter={v=>money(v)}/><Bar dataKey="amount" fill="#159a83" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></div></div>;
+  const data = EXPENSE_CATEGORIES.map(name=>({name,amount:transactions.filter(t=>t.type==='expense'&&t.category===name).reduce((s,t)=>s+t.amount,0)}));
+  return <div className="content"><div className="page-intro"><div><h2>Expense reports</h2><p>A simple overview of your family's spending.</p></div></div><div className="panel report-panel"><h3>Expenses by category</h3><div className="bar-chart"><ResponsiveContainer width="100%" height={280}><BarChart data={data} margin={{top:15,right:12,left:5,bottom:5}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tickLine={false} interval={0} angle={-35} textAnchor="end" height={64} tick={{fontSize:11}}/><YAxis tickLine={false} axisLine={false}/><Tooltip formatter={v=>money(v)}/><Bar dataKey="amount" fill="#159a83" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></div></div>;
 }
 function TransactionModal({onClose,onSave}) {
-  const [form,setForm]=useState({title:'',amount:'',category:'Food',member:'You',date:today(),type:'expense',method:'UPI'});
+  const [form,setForm]=useState({title:'',amount:'',category:'Grocery',member:'You',date:today(),type:'expense',method:'UPI'});
   const update=(key,value)=>setForm(p=>({...p,[key]:value}));
   const submit=e=>{e.preventDefault();if(!form.title.trim()||Number(form.amount)<=0)return;onSave({...form,amount:Number(form.amount)});};
-  return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><form className="modal" onSubmit={submit}><div className="modal-head"><div><h2>Add transaction</h2><p>Record income or an expense</p></div><button type="button" className="icon-btn" onClick={onClose}><X/></button></div><div className="type-switch"><button type="button" className={form.type==='expense'?'chosen':''} onClick={()=>update('type','expense')}>Expense</button><button type="button" className={form.type==='income'?'chosen':''} onClick={()=>update('type','income')}>Income</button></div><label>Transaction name<input required autoFocus value={form.title} onChange={e=>update('title',e.target.value)} placeholder="e.g. Grocery shopping"/></label><label>Amount (₹)<input required type="number" min="1" value={form.amount} onChange={e=>update('amount',e.target.value)} placeholder="Enter amount"/></label><div className="form-row"><label>Category<select value={form.category} onChange={e=>update('category',e.target.value)}>{(form.type==='income'?['Salary','Business','Other']:['Food','Bills','Transport','Housing','Dining','Other']).map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-row"><label>Date<input type="date" value={form.date} onChange={e=>update('date',e.target.value)}/></label><label>Payment method<select value={form.method} onChange={e=>update('method',e.target.value)}>{['UPI','Cash','Card','Bank'].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="modal-actions"><button type="button" className="secondary-btn" onClick={onClose}>Cancel</button><button className="primary-btn" type="submit">Save transaction</button></div></form></div>;
+  return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><form className="modal" onSubmit={submit}><div className="modal-head"><div><h2>Add transaction</h2><p>Record income or an expense</p></div><button type="button" className="icon-btn" onClick={onClose}><X/></button></div><div className="type-switch"><button type="button" className={form.type==='expense'?'chosen':''} onClick={()=>setForm(p=>({...p,type:'expense',category:'Grocery'}))}>Expense</button><button type="button" className={form.type==='income'?'chosen':''} onClick={()=>setForm(p=>({...p,type:'income',category:'Salary'}))}>Income</button></div><label>Transaction name<input required autoFocus value={form.title} onChange={e=>update('title',e.target.value)} placeholder="e.g. Grocery shopping"/></label><label>Amount (₹)<input required type="number" min="1" value={form.amount} onChange={e=>update('amount',e.target.value)} placeholder="Enter amount"/></label><div className="form-row"><label>Category<select value={form.category} onChange={e=>update('category',e.target.value)}>{(form.type==='income'?['Salary','Business','Other']:EXPENSE_CATEGORIES).map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-row"><label>Date<input type="date" value={form.date} onChange={e=>update('date',e.target.value)}/></label><label>Payment method<select value={form.method} onChange={e=>update('method',e.target.value)}>{['UPI','Cash','Card','Bank'].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="modal-actions"><button type="button" className="secondary-btn" onClick={onClose}>Cancel</button><button className="primary-btn" type="submit">Save transaction</button></div></form></div>;
 }
