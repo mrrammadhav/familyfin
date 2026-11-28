@@ -4,8 +4,8 @@
 
 **Tech:** React, Vite, JavaScript, CSS, Supabase (PostgreSQL), Recharts  
 **Tools:** GitHub, GitHub Actions, GitHub Pages, Supabase  
-**AI Tools:** Claude
-**Live site:** https://mrrammadhav.github.io/familyfin/
+**AI Tools:** Claude 
+**Live site:** https://mrrammadhav.github.io/familyfin/ 
 **Repository:** https://github.com/mrrammadhav/familyfin
 
 
