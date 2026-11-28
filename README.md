@@ -59,3 +59,7 @@ To create a production build locally, run `npm run build`.
 The first person creates the family and shares the invite code (Family tab). Everyone else signs up and joins with it. Access is enforced by Postgres row-level security. The anon key is meant to be public.
 
 Note: old LocalStorage data is not migrated.
+
+## Upgrading an existing database
+
+Run `Supabase/migration-2.sql` once in the Supabase SQL Editor. It adds the family owner, transaction editing, leave family and remove member.
