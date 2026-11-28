@@ -79,6 +79,11 @@ familyfin/
 ├── .gitignore
 ├── index.html
 ├── package.json
+├── public/                        Favicon and app icons (served as-is)
+│   ├── favicon.svg                Main icon (browser tabs)
+│   ├── favicon.ico                Fallback for older browsers
+│   ├── apple-touch-icon.png       iPhone/iPad home-screen icon
+│   └── icon-512.png               Large icon
 ├── vite.config.js                 base: '/familyfin/' (needed for GitHub Pages)
 ├── README.md
 ├── Supabase/
