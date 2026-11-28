@@ -1,6 +1,11 @@
-# FamilyFin
+# FamilyFin — Family Finance Manager
 
-A mobile-friendly family finance app. Family members sign in on their own phones and share one set of transactions, one budget and one set of reports, kept in sync in real time.
+> A modern, mobile-friendly family finance app where every member signs in on their own phone and shares one set of transactions, budgets and reports, synced in real time.
+
+**Tech:** React, Vite, JavaScript, CSS, Supabase (PostgreSQL), Recharts  
+**Tools:** GitHub, GitHub Actions, GitHub Pages, Supabase  
+**AI Tools:** Claude
+
 
 - **Live site:** https://mrrammadhav.github.io/familyfin/
 - **Repository:** https://github.com/mrrammadhav/familyfin
